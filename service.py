@@ -25,6 +25,10 @@ MANIFEST = os.environ.get("INFERENCE_MANIFEST", "manifest.yaml")
 REQUEST_COUNT = Counter('inference_requests_total', 'Total number of inference requests')
 REQUEST_ERRORS = Counter('inference_errors_total', 'Inference requests that failed', ['status'])
 REQUEST_LATENCY = Histogram('inference_request_duration_seconds', 'Inference request latency')
+CAMERA_DRIFT = Histogram(
+    'camera_drift_score', 'Camera embedding distance relative to the training mean distance',
+    buckets=(0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 5.0, 10.0),
+)
 MODEL_INFO = Info('model_version', 'Model version information')
 
 
@@ -121,7 +125,7 @@ def infer(request: InferenceRequest):
                 # If it's a directory, use the latest timestep image
                 rgb_path = find_latest_image(rgb_path)
                 logger.info(f"Using latest timestep image: {rgb_path}")
-            action = model_manager.get_model().predict(rgb_path, pkl_path)
+            action, camera_drift = model_manager.get_model().predict_with_camera_drift(rgb_path, pkl_path)
         except (ValueError, OSError, pickle.UnpicklingError, EOFError) as e:
             # Report paths as the client sent them, not where the server keeps them
             raise HTTPException(status_code=422,
@@ -134,6 +138,8 @@ def infer(request: InferenceRequest):
         raise
 
     # Record latency
+    if camera_drift is not None:
+        CAMERA_DRIFT.observe(camera_drift)
     REQUEST_LATENCY.observe(time.time() - start_time)
     return InferenceResponse(action=action.tolist(), model_version=model_manager.get_version(),
                              step=frame_step(rgb_path))

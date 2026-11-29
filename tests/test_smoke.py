@@ -92,6 +92,7 @@ def test_service(trained):
                                            "pkl_path": f"{EPISODE}/front_rgb/1.png"}).status_code == 422
         metrics = client.get("/metrics")
         assert metrics.headers["content-type"].startswith("text/plain")
+        assert "camera_drift_score_count 2.0" in metrics.text
         assert 'inference_errors_total{status="400"} 2.0' in metrics.text
 
 
