@@ -63,6 +63,7 @@ class MultimodalInferenceModel(nn.Module):
         self.register_buffer("input_std", torch.ones(fusion_dim))
         self.register_buffer("output_mean", torch.zeros(output_dim))
         self.register_buffer("output_std", torch.ones(output_dim))
+        self.register_buffer("camera_drift_mean_distance", torch.tensor(0.0))
 
     def extract_vision_features(self, rgb_image: Image.Image) -> torch.Tensor:
         """Extract features from an RGB image using ResNet18."""
@@ -95,6 +96,11 @@ class MultimodalInferenceModel(nn.Module):
         Main inference method: a frame (front_rgb/<step>.png) and its episode's low_dim_obs.pkl ->
         the predicted action vector for that step.
         """
+        action, _ = self.predict_with_camera_drift(rgb_path, pkl_path)
+        return action
+
+    def predict_with_camera_drift(self, rgb_path: str, pkl_path: str) -> tuple[np.ndarray, float | None]:
+        """Predict from one encoding of the frame and optionally score its drift."""
         step = frame_step(rgb_path)
         telemetry = load_demo(pkl_path)
         if not 0 <= step < len(telemetry["joint_positions"]):
@@ -106,7 +112,12 @@ class MultimodalInferenceModel(nn.Module):
         self.eval()
         with torch.no_grad():
             action = self.forward(vision_features, telemetry_features)
-        return action.squeeze(0).numpy()
+            drift = None
+            spread = self.camera_drift_mean_distance.item()
+            if self.use_vision and spread > 0:
+                center = self.input_mean[:self.vision_embedding_dim]
+                drift = torch.linalg.vector_norm(vision_features.squeeze(0) - center).item() / spread
+        return action.squeeze(0).numpy(), drift
 
 
 class ModelManager:
@@ -139,7 +150,10 @@ class ModelManager:
             # The weights file holds the trained head and its standardization; ResNet-18 comes from torchvision
             missing, unexpected = self.model.load_state_dict(
                 torch.load(weights, map_location="cpu", weights_only=True), strict=False)
-            if unexpected or any(not k.startswith("vision_encoder.") for k in missing):
+            if unexpected or any(
+                not k.startswith("vision_encoder.") and k != "camera_drift_mean_distance"
+                for k in missing
+            ):
                 raise ValueError(f"{weights} doesn't match {manifest_path}: missing {missing}, unexpected {unexpected}")
         self.model.eval()
 

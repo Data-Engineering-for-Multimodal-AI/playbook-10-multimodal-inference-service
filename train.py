@@ -91,6 +91,13 @@ def train_manifest(manifest_path: str) -> dict:
     model.input_std.copy_(torch.tensor(x_train.std(0) + 1e-6))
     model.output_mean.copy_(torch.tensor(y_train.mean(0)))
     model.output_std.copy_(torch.tensor(y_train.std(0) + 1e-6))
+    if model.use_vision:
+        training_vision = torch.as_tensor(x_train[:, :model.vision_embedding_dim])
+        center = model.input_mean[:model.vision_embedding_dim]
+        model.camera_drift_mean_distance.copy_(
+            torch.linalg.vector_norm(training_vision - center, dim=1).mean()
+        )
+
 
     head = model.fusion_head
     optimizer = torch.optim.Adam(head.parameters(), lr=settings.get("learning_rate", 1e-3),
