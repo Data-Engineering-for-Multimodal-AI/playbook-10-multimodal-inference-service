@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `/metrics` exports a `camera_drift_score` histogram: each frame's camera embedding distance
+  from the training mean, divided by the training mean distance. Models trained before this change
+  still load and serve, without the score (#11, @henrivalle).
+
 ## v1.1.0 (2026-11-26)
 
 Nothing the book shows has changed.
