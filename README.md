@@ -546,5 +546,7 @@ MIT; see [LICENSE](LICENSE). The data has its own licenses (above).
 
 ---
 
-[The book](https://oreil.ly/data-engineering-multimodal) · [All playbooks](https://github.com/Data-Engineering-for-Multimodal-AI#playbooks) · Previous: [Playbook 09](https://github.com/Data-Engineering-for-Multimodal-AI/playbook-09-multimodal-scaling-benchmarks) · Next: [Playbook 11](https://github.com/Data-Engineering-for-Multimodal-AI/playbook-11-multimodal-governance-pipeline)
+Part of [The Playbooks](https://github.com/Data-Engineering-for-Multimodal-AI/playbooks), the companion code for the book. If this playbook helped you, star that repo so other readers can find it.
+
+[The book](https://oreil.ly/data-engineering-multimodal) · [All playbooks](https://github.com/Data-Engineering-for-Multimodal-AI/playbooks#playbooks) · Previous: [Playbook 09](https://github.com/Data-Engineering-for-Multimodal-AI/playbook-09-multimodal-scaling-benchmarks) · Next: [Playbook 11](https://github.com/Data-Engineering-for-Multimodal-AI/playbook-11-multimodal-governance-pipeline)
 <!-- Substack post for this playbook: add link here -->
